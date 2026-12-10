@@ -4211,6 +4211,7 @@ function renderFillRows() {
     let seq = 0, timer = null;
     const refresh = () => {
       const q = fold(inp.value);
+      clearTimeout(timer); seq++;   // toute recherche en attente est annulée : pas de résultats qui arrivent en retard dans une case vidée
       const taken = new Set(fillItems.map((v, j) => j !== i ? fillKey(v) : '').filter(Boolean));
       if (fillMedia && fillItems[i].ext_id) return show([]);          // déjà choisi
       if (fillMedia && q.length >= 2) {
@@ -4219,10 +4220,11 @@ function renderFillRows() {
         const my = ++seq;
         timer = setTimeout(async () => {
           show([], 'Recherche…');
+          const q0 = inp.value.trim();
           let res;
-          try { res = await mediaSearch(fillMedia, inp.value.trim()); }
+          try { res = await mediaSearch(fillMedia, q0); }
           catch (e) { if (my === seq) show([], 'Recherche indisponible pour le moment 😕 Réessaie dans un instant.'); return; }
-          if (my !== seq) return;
+          if (my !== seq || fold(inp.value) !== fold(q0)) return;   // réponse périmée (case modifiée ou effacée entre-temps)
           res = res.filter(r => !taken.has(idKey(r)));
           show(res, res.length ? '' : `Aucun résultat — ${ENTITY[fillMedia].src === 'tmdb' ? 'essaie le titre original, ou ajoute l\'année' : 'essaie « titre - artiste »'} ?`);
         }, 250);
